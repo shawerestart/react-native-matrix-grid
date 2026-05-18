@@ -1,17 +1,6 @@
 buildscript {
-  ext.MatrixGrid = [
-    kotlinVersion: "2.0.21",
-    minSdkVersion: 24,
-    compileSdkVersion: 36,
-    targetSdkVersion: 36
-  ]
-
-  ext.getExtOrDefault = { prop ->
-    if (rootProject.ext.has(prop)) {
-      return rootProject.ext.get(prop)
-    }
-
-    return MatrixGrid[prop]
+  ext {
+    kotlinVersion = "2.0.21"
   }
 
   repositories {
@@ -21,25 +10,33 @@ buildscript {
 
   dependencies {
     classpath "com.android.tools.build:gradle:8.7.2"
-    // noinspection DifferentKotlinGradleVersion
-    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${getExtOrDefault('kotlinVersion')}"
+    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
   }
 }
 
+apply from: file("node.gradle")
+
+def safeExtGet(String prop, Object fallback) {
+  return rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+}
 
 apply plugin: "com.android.library"
 apply plugin: "kotlin-android"
-
 apply plugin: "com.facebook.react"
+
+react {
+  root = file("..")
+  nodeExecutableAndArgs = [resolveNodeExecutable()]
+}
 
 android {
   namespace "com.matrixgrid"
 
-  compileSdkVersion getExtOrDefault("compileSdkVersion")
+  compileSdkVersion safeExtGet("compileSdkVersion", 36)
 
   defaultConfig {
-    minSdkVersion getExtOrDefault("minSdkVersion")
-    targetSdkVersion getExtOrDefault("targetSdkVersion")
+    minSdkVersion safeExtGet("minSdkVersion", 24)
+    targetSdkVersion safeExtGet("targetSdkVersion", 36)
   }
 
   buildFeatures {
@@ -64,4 +61,8 @@ android {
 
 dependencies {
   implementation "com.facebook.react:react-android"
+  implementation "androidx.recyclerview:recyclerview:1.4.0"
 }
+
+// Codegen tasks read rootExtension.nodeExecutableAndArgs (from the app). Force node path here too.
+configureReactNativeNode(project)

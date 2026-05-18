@@ -1,9 +1,6 @@
-import { View, type ColorValue, type ViewProps } from 'react-native';
+import { View, type ViewProps } from 'react-native';
 
-type Props = ViewProps & {
-  color?: ColorValue;
-};
-
-export function MatrixGridView({ color, style, ...rest }: Props) {
-  return <View {...rest} style={[style, { backgroundColor: color }]} />;
+/** Web / unsupported platform fallback */
+export function MatrixGridView(props: ViewProps) {
+  return <View {...props} />;
 }

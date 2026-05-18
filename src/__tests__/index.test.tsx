@@ -1,3 +1,16 @@
-import { it } from '@jest/globals';
+import type { ColumnDef } from '../types';
 
-it.todo('write a test');
+describe('types', () => {
+  it('accepts column definitions', () => {
+    const columns: ColumnDef[] = [
+      {
+        id: 'name',
+        title: '名称',
+        width: 96,
+        cellType: 'text',
+      },
+    ];
+
+    expect(columns[0]?.id).toBe('name');
+  });
+});

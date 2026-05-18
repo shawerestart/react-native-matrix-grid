@@ -1,0 +1,66 @@
+/**
+ * Shared Node.js resolver for Gradle (Android Studio often lacks nvm PATH).
+ * Usage: apply from: file("node.gradle")  then  resolveNodeExecutable()
+ */
+
+ext.resolveNodeExecutable = {
+  def fromGradle = findProperty("NODE_BINARY")
+  if (fromGradle != null && fromGradle.toString().trim()) {
+    return fromGradle.toString().trim()
+  }
+
+  def fromEnv = System.getenv("NODE_BINARY")
+  if (fromEnv != null && !fromEnv.isEmpty()) {
+    return fromEnv
+  }
+
+  def candidates = []
+  def nvmBin = System.getenv("NVM_BIN")
+  if (nvmBin != null) {
+    candidates.add("${nvmBin}/node")
+  }
+
+  def home = System.getenv("HOME")
+  if (home != null) {
+    candidates.add("${home}/.nvm/current/bin/node")
+    def nvmVersionsDir = new File("${home}/.nvm/versions/node")
+    if (nvmVersionsDir.exists()) {
+      def versions = nvmVersionsDir.listFiles()?.findAll { it.isDirectory() }?.sort()
+      if (versions != null && !versions.isEmpty()) {
+        candidates.add(new File(versions.last(), "bin/node").absolutePath)
+      }
+    }
+  }
+
+  candidates.addAll(["/opt/homebrew/bin/node", "/usr/local/bin/node"])
+
+  for (path in candidates) {
+    if (path != null && new File(path.toString()).exists()) {
+      return path.toString()
+    }
+  }
+
+  return "node"
+}
+
+ext.configureReactNativeNode = { Project targetProject ->
+  targetProject.afterEvaluate {
+    def nodePath = targetProject.resolveNodeExecutable()
+    def nodeArgs = [nodePath]
+    targetProject.logger.lifecycle("[matrix-grid] Using node: ${nodePath}")
+
+    def privateReact = targetProject.rootProject.extensions.findByName("privateReact")
+    if (privateReact != null) {
+      privateReact.nodeExecutableAndArgs.set(nodeArgs)
+    }
+
+    targetProject.tasks.matching { task ->
+      task.name == "generateCodegenSchemaFromJavaScript" ||
+          task.name == "generateCodegenArtifactsFromSchema"
+    }.configureEach { task ->
+      if (task.metaClass.respondsTo(task, "getNodeExecutableAndArgs")) {
+        task.nodeExecutableAndArgs.set(nodeArgs)
+      }
+    }
+  }
+}
